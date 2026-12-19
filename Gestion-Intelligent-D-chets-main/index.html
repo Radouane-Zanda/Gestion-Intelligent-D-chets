@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Waste Monitor</title>
+<link rel="stylesheet" href="vendor/leaflet.css"/>
+<style>
+:root {
+  --bg: #f4f7f4;
+  --ink: #152a22;
+  --ink-soft: #5d6f66;
+  --line: #e3e9e2;
+  --card: #ffffff;
+  --green: #1e5c46;
+  --green-deep: #0d241c;
+  --mint: #d9f2b0;
+  --g: #3aa655;
+  --o: #ef8f3c;
+  --r: #e04b4b;
+  --radius: 18px;
+}
+* { box-sizing: border-box }
+html, body { margin: 0; min-height: 100% }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 15px/1.5 system-ui, "Segoe UI", sans-serif;
+  display: flex;
+}
+button, select { font: inherit; color: inherit; border-radius: 10px; border: 1px solid var(--line); background: #fff }
+button { cursor: pointer }
+
+/* ================= Sidebar ================= */
+aside {
+  width: 250px; flex-shrink: 0; background: var(--green-deep); color: #a9c3b6;
+  display: flex; flex-direction: column;
+  position: sticky; top: 0; height: 100vh; padding: 22px 14px;
+}
+.brand { display: flex; align-items: center; gap: 12px; color: #fff; font-weight: 700; font-size: 15px; padding: 12px 14px; margin-bottom: 16px }
+.brand .logo {
+  width: 38px; height: 38px; border-radius: 12px; background: var(--green);
+  display: grid; place-items: center; color: var(--mint); flex-shrink: 0;
+}
+nav { display: flex; flex-direction: column; gap: 2px; flex: 1 }
+nav button {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  background: none; border: 0; color: #9fb8ab; padding: 11px 14px; border-radius: 12px;
+  text-align: left; font-weight: 500; font-size: 14px;
+}
+nav button:hover { background: rgba(255,255,255,.06); color: #fff }
+nav button.active { background: var(--green); color: #fff }
+.badge {
+  margin-left: auto; background: var(--r); color: #fff; font-size: 11px; font-weight: 700;
+  border-radius: 999px; padding: 2px 9px;
+}
+.side-foot { margin-top: 12px }
+.side-foot > button {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  background: none; border: 0; color: #9fb8ab; padding: 11px 14px; border-radius: 12px; text-align: left; font-size: 14px; font-weight: 500;
+}
+.side-foot > button:hover { background: rgba(255,255,255,.06); color: #fff }
+.target-card {
+  margin-top: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09);
+  border-radius: 16px; padding: 16px;
+}
+.target-card .t-ico {
+  width: 36px; height: 36px; border-radius: 10px; background: var(--green); color: var(--mint);
+  display: grid; place-items: center; margin-bottom: 10px;
+}
+.target-card strong { display: block; color: #fff; font-size: 14px; margin-bottom: 4px }
+.target-card span { font-size: 12px; color: #8ba396 }
+
+/* ================= Main ================= */
+main { flex: 1; min-width: 0; padding: 30px clamp(20px, 4vw, 52px) 60px }
+.page-head { display: flex; align-items: flex-start; gap: 18px; flex-wrap: wrap; margin-bottom: 18px }
+.page-head h1 { font-size: 28px; letter-spacing: -.5px; margin: 0 0 6px; font-weight: 650 }
+.page-head .sub { margin: 0; color: var(--ink-soft); font-size: 13.5px }
+.head-actions { margin-left: auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap }
+.range-toggle { display: flex; background: #fff; border: 1px solid var(--line); border-radius: 11px; padding: 3px }
+.range-toggle button { border: 0; background: none; padding: 8px 15px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--ink-soft) }
+.range-toggle button.on { background: var(--green-deep); color: #fff }
+#demo {
+  background: var(--mint); border: 0; color: var(--ink); font-weight: 650; font-size: 13px;
+  padding: 9px 15px; display: flex; gap: 8px; align-items: center;
+}
+#demo:disabled { opacity: .55; cursor: default }
+
+/* ================= Banner ================= */
+.banner {
+  display: flex; gap: 14px; align-items: flex-start;
+  background: #e9f5e1; border: 1px solid #d3e7c8; border-radius: 14px;
+  padding: 13px 16px; margin-bottom: 16px;
+}
+.banner .pill {
+  background: var(--green); color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: 1px;
+  border-radius: 7px; padding: 4px 10px; text-transform: uppercase; white-space: nowrap; margin-top: 2px;
+}
+.banner p { margin: 0; font-size: 12.5px; color: #3f584c; max-width: 900px }
+
+/* ================= KPI cards ================= */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 14px; margin-bottom: 14px }
+.kpi {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px; min-height: 150px; display: flex; flex-direction: column;
+}
+.kpi .top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px }
+.kpi .ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0 }
+.kpi .k-label { font-size: 12.5px; color: var(--ink-soft); font-weight: 500 }
+.kpi .tag { margin-left: auto; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 3px 9px; white-space: nowrap }
+.tag.ok { background: #e3f1dc; color: #4a7a2e }
+.tag.warn { background: #fbe9d8; color: #b3611c }
+.tag.bad { background: #fbdcdc; color: #b03030 }
+.kpi .value { display: flex; align-items: baseline; gap: 8px; margin-top: auto }
+.kpi .value strong { font-size: 30px; letter-spacing: -1px; font-weight: 700 }
+.kpi .value small { color: var(--ink-soft); font-size: 11.5px }
+.meter { height: 5px; background: #edf1ec; border-radius: 999px; margin-top: 12px; overflow: hidden }
+.meter i { display: block; height: 100%; border-radius: 999px; background: var(--green); transition: width .4s }
+
+/* ================= Content grid ================= */
+.content { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(320px, 1fr); gap: 14px; align-items: start; margin-bottom: 14px }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0 }
+.card-head { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 13px }
+.card-head h2 { font-size: 15.5px; letter-spacing: -.2px; margin: 0; font-weight: 700 }
+.card-head p { margin: 2px 0 0; color: var(--ink-soft); font-size: 12px }
+.card-head .spacer { flex: 1 }
+
+/* ---- map card ---- */
+.map-tools { display: flex; gap: 8px; align-items: center }
+.chip { border: 0; background: none; padding: 7px 14px; font-size: 13px; font-weight: 600; color: var(--ink-soft) }
+.chip.on { background: var(--green-deep); color: #fff }
+.open-map {
+  background: none; border: 0; padding: 8px 6px; font-size: 13px; font-weight: 650; color: var(--green);
+  display: inline-flex; gap: 6px; align-items: center;
+}
+#map { height: 430px; border-radius: 14px; border: 1px solid var(--line); position: relative; z-index: 0 }
+.legend {
+  position: absolute; left: 10px; bottom: 10px; z-index: 500;
+  background: #fff; border: 1px solid var(--line); border-radius: 999px;
+  padding: 7px 13px; display: flex; gap: 11px; font-size: 11.5px; color: var(--ink-soft);
+  box-shadow: 0 3px 10px rgba(13,42,31,.12);
+}
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 5px; vertical-align: -1px }
+.map-wrap { position: relative }
+#map-fallback { display: none; padding: 34px 20px; text-align: center; color: var(--ink-soft); font-size: 13.5px }
+
+/* ---- route card ---- */
+.route-pill {
+  display: flex; gap: 12px; align-items: center;
+  background: #eef6ef; border-radius: 13px; padding: 13px;
+}
+.route-pill .rp-ico {
+  width: 42px; height: 42px; border-radius: 11px; background: var(--green); color: var(--mint);
+  display: grid; place-items: center; flex-shrink: 0;
+}
+.rp-name { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft); font-weight: 700 }
+.rp-title { font-size: 15px; font-weight: 700; letter-spacing: -.2px; margin: 1px 0 0 }
+.route-pill .rp-tag {
+  margin-left: auto; font-size: 11px; font-weight: 700; background: #e3f1dc; color: #4a7a2e;
+  border-radius: 999px; padding: 3px 10px; white-space: nowrap;
+}
+.route-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0 6px }
+.route-meta .m { display: flex; gap: 8px; align-items: flex-start }
+.route-meta svg { color: var(--green); margin-top: 2px; flex-shrink: 0 }
+.route-meta span { display: block; font-size: 9.5px; text-transform: uppercase; letter-spacing: .4px; color: var(--ink-soft); font-weight: 700 }
+.route-meta b { font-size: 12.5px; letter-spacing: -.2px }
+#stops { margin-top: 6px }
+.stop { display: flex; align-items: center; gap: 11px; padding: 11px 2px; border-top: 1px solid #eef2ec }
+.stop .n {
+  width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #d8e2d7; color: var(--ink-soft);
+  font-size: 11.5px; font-weight: 700; display: grid; place-items: center; flex-shrink: 0;
+}
+.s-name { font-size: 13px; font-weight: 700; letter-spacing: -.1px }
+.s-sub { font-size: 11px; color: var(--ink-soft) }
+.s-pct { margin-left: auto; font-size: 13.5px; font-weight: 750 }
+.stops-empty { font-size: 12.5px; color: var(--ink-soft); padding: 12px 2px }
+#view-route {
+  width: 100%; margin-top: 14px; background: var(--green-deep); color: #fff; border: 0;
+  font-size: 13.5px; font-weight: 700; padding: 13px; display: flex; gap: 9px; align-items: center; justify-content: center;
+}
+#view-route:hover { background: #12342a }
+
+/* ---- bins card ---- */
+#bin { max-width: 250px; padding: 8px 12px; font-size: 13.5px }
+table { width: 100%; border-collapse: collapse; margin-top: 10px }
+th {
+  font-size: 10.5px; text-transform: uppercase; letter-spacing: .5px; color: var(--ink-soft);
+  text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); font-weight: 700;
+}
+td { padding: 9px 10px; border-bottom: 1px solid #f0f3ee; font-size: 12.5px; white-space: nowrap }
+.st { font-weight: 700; font-size: 11.5px; border-radius: 999px; padding: 2px 9px }
+.st.good { background: #e3f1dc; color: #4a7a2e }
+.st.hot { background: #fbdcdc; color: #b03030 }
+#panel-status { font-size: 12px; color: var(--ink-soft); margin: 10px 0 0 }
+
+/* ================= Toast ================= */
+#toast {
+  position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+  background: var(--green-deep); color: #fff; padding: 10px 18px; border-radius: 12px;
+  font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 3000;
+}
+#toast.show { opacity: 1 }
+
+/* ================= Leaflet pin styles ================= */
+.bin-pin .pin {
+  width: 40px; height: 40px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+  border: 3px solid #fff; box-shadow: 0 4px 12px rgba(13,42,31,.35);
+  display: grid; place-items: center; color: #fff;
+}
+.bin-pin .pin span { transform: rotate(45deg); font: 700 12px/1 system-ui, sans-serif }
+.leaflet-popup-content { font: 13px/1.5 system-ui, sans-serif; margin: 12px 14px }
+.leaflet-popup-content b { font-size: 14px }
+.leaflet-popup-content .pop-grid { display: grid; grid-template-columns: auto auto; gap: 2px 14px; margin-top: 6px }
+.leaflet-popup-content .pop-grid span { color: var(--ink-soft) }
+.leaflet-tooltip.bin-tip {
+  border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 18px rgba(13,42,31,.18);
+  padding: 8px 11px; font: 12.5px/1.4 system-ui, sans-serif; color: var(--ink);
+}
+.leaflet-tooltip.bin-tip::before { display: none }
+
+@media (max-width: 1180px) { .content { grid-template-columns: 1fr } }
+@media (max-width: 900px) {
+  aside { display: none }
+  main { padding: 20px }
+}
+</style>
+</head>
+<body>
+
+<aside>
+  <div class="brand">
+    <span class="logo">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+        <line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>
+      </svg>
+    </span>
+    Smart Waste Monitor
+  </div>
+  <nav id="nav">
+    <button data-go="top" class="active">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+      Vue d'ensemble
+    </button>
+    <button data-go="map-card">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+      Carte en direct
+    </button>
+    <button data-go="bins-card">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      Poubelles
+    </button>
+    <button data-go="route-card">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/><path d="M9 19h6a4 4 0 0 0 4-4V9"/></svg>
+      Itinéraires
+    </button>
+    <button data-go="alerts">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      Notifications<span class="badge" id="notif-badge" hidden>0</span>
+    </button>
+    <button data-soon="1">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Rapports
+    </button>
+  </nav>
+  <div class="side-foot">
+    <button data-soon="1">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+      Paramètres
+    </button>
+    <div class="target-card" id="alerts">
+      <div class="t-ico">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6"/></svg>
+      </div>
+      <strong id="target-title">Alerte de collecte à 80&nbsp;%</strong>
+      <span>Seuil de remplissage — odeur et niveau suivis en temps réel</span>
+    </div>
+  </div>
+</aside>
+
+<main id="top">
+  <div class="page-head">
+    <div>
+      <h1>Gestion intelligente des déchets</h1>
+      <p class="sub">Indicateurs du prototype — remplissage, distance, gaz et alertes, calculés en direct depuis <code>readings.db</code></p>
+    </div>
+    <div class="head-actions">
+      <div class="range-toggle" id="range-toggle">
+        <button data-days="0" class="on">Aujourd'hui</button>
+        <button data-days="7">7 jours</button>
+        <button data-days="30">30 jours</button>
+      </div>
+      <button id="demo">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        Lectures démo (4 poubelles)
+      </button>
+    </div>
+  </div>
+
+  <div class="banner">
+    <span class="pill">Prototype</span>
+    <p>Les indicateurs ci-dessous sont calculés depuis les lectures enregistrées. Les trames proviennent du simulateur Proteus (source « serial ») et des tests de démo — les capteurs physiques GPS/ultrasons seront déployés sur les poubelles réelles ensuite.</p>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="top">
+        <span class="ico" style="background:#dff0e3;color:var(--green)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </span>
+        <span class="k-label">Lectures enregistrées</span>
+        <span class="tag ok" id="kpi-count-tag">base locale</span>
+      </div>
+      <div class="value"><strong id="kpi-count">—</strong><small id="kpi-count-sub">sur la période</small></div>
+      <div class="meter"><i id="kpi-count-meter" style="width:0%"></i></div>
+    </div>
+
+    <div class="kpi">
+      <div class="top">
+        <span class="ico" style="background:#fde9d7;color:#c06a1c">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        </span>
+        <span class="k-label">Remplissage moyen</span>
+        <span class="tag ok" id="kpi-fill-tag">stable</span>
+      </div>
+      <div class="value"><strong id="kpi-fill">—</strong><small>seuil 80&nbsp;%</small></div>
+      <div class="meter"><i id="kpi-fill-meter" style="width:0%"></i></div>
+    </div>
+
+    <div class="kpi">
+      <div class="top">
+        <span class="ico" style="background:#e3e7fa;color:#4a56c0">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+        </span>
+        <span class="k-label">Poubelles à collecter</span>
+        <span class="tag ok" id="kpi-urgent-tag">aucune</span>
+      </div>
+      <div class="value"><strong id="kpi-urgent">—</strong><small>au-dessus de 80&nbsp;%</small></div>
+      <div class="meter"><i id="kpi-urgent-meter" style="width:0%;background:var(--r)"></i></div>
+    </div>
+
+    <div class="kpi">
+      <div class="top">
+        <span class="ico" style="background:#f0e1f5;color:#8a4bb8">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </span>
+        <span class="k-label">Alertes odeur (MQ)</span>
+        <span class="tag warn" id="kpi-gas-tag">capteur gaz</span>
+      </div>
+      <div class="value"><strong id="kpi-gas">—</strong><small id="kpi-gas-sub">ADC 0–1023</small></div>
+      <div class="meter"><i id="kpi-gas-meter" style="width:0%;background:var(--o)"></i></div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="card" id="map-card">
+      <div class="card-head">
+        <div>
+          <h2>Réseau de capteurs</h2>
+          <p>Poubelles géolocalisées — remplissage de la dernière lecture sur la période</p>
+        </div>
+        <div class="spacer"></div>
+        <div class="map-tools">
+          <button class="chip on" id="filter-all">Toutes les poubelles</button>
+          <button class="chip" id="filter-urgent" style="display:none">Urgentes</button>
+        </div>
+        <button class="open-map" id="open-map">Ouvrir la carte
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+      </div>
+      <div class="map-wrap">
+        <div id="map"></div>
+        <div id="map-fallback"></div>
+        <div class="legend">
+          <span><i style="background:var(--g)"></i>0–69&nbsp;%</span>
+          <span><i style="background:var(--o)"></i>70–84&nbsp;%</span>
+          <span><i style="background:var(--r)"></i>85&nbsp;% et plus</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card route-card" id="route-card">
+      <div class="card-head">
+        <div>
+          <h2>Itinéraire prioritaire</h2>
+          <p>Ordre de collecte simulé — priorité aux poubelles les plus remplies</p>
+        </div>
+      </div>
+      <div class="route-pill">
+        <span class="rp-ico">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/><path d="M9 19h6a4 4 0 0 0 4-4V9"/></svg>
+        </span>
+        <div>
+          <div class="rp-name">Route P-01 · Zone Rabat</div>
+          <div class="rp-title" id="route-title">Poubelles connectées</div>
+        </div>
+        <span class="rp-tag" id="route-tag">Prototype</span>
+      </div>
+      <div class="route-meta">
+        <div class="m">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+          <div><span>Période</span><b id="meta-period">aujourd'hui</b></div>
+        </div>
+        <div class="m">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          <div><span>Capteurs</span><b>Ultrason + MQ</b></div>
+        </div>
+        <div class="m">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          <div><span>Suivi</span><b>GPS + Série</b></div>
+        </div>
+      </div>
+      <div id="stops"></div>
+      <button id="view-route">Voir l'itinéraire optimisé
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="card" id="bins-card">
+    <div class="card-head">
+      <div>
+        <h2>Poubelles — lectures récentes</h2>
+        <p>Les 20 dernières lectures de la poubelle sélectionnée (buffer de 100 en base)</p>
+      </div>
+      <div class="spacer"></div>
+      <select id="bin" aria-label="Poubelle et source de données"></select>
+    </div>
+    <table>
+      <thead><tr><th>Reçue</th><th>Rempl.</th><th>Dist.</th><th>Gaz (ADC)</th><th>Odeur</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p id="panel-status">Chargement des lectures…</p>
+  </div>
+</main>
+
+<div id="toast"></div>
+
+<script src="vendor/leaflet.js"></script>
+<script>
+const el = id => document.getElementById(id);
+const $bins = el("bin");
+let readings = [];
+let days = 0;
+let urgentOnly = false;
+let map = null, markers = [], routeLine = null;
+
+/* ---------- helpers ---------- */
+const cutoff = () => {
+  if (days === 0) {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+  }
+  return new Date(Date.now() - days * 864e5).toISOString();
+};
+const inWindow = r => r.received_at >= cutoff();
+const keyOf = r => r.BIN_ID + ":" + r.source;
+const timeOf = r => new Date(r.received_at).toLocaleString("fr-FR");
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+const pinColor = f => f >= 85 ? "var(--r)" : f >= 70 ? "var(--o)" : "var(--g)";
+
+/* newest reading per bin, in the selected window (fall back to overall newest if none) */
+function binStates(rows) {
+  const inW = rows.filter(inWindow);
+  const pool = inW.length ? inW : rows;
+  const m = new Map();
+  for (const r of pool) if (!m.has(r.BIN_ID)) m.set(r.BIN_ID, r);
+  return { inWindow: inW, latest: [...m.values()] };
+}
+
+function toast(msg) {
+  const t = el("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2400);
+}
+
+/* ---------- KPIs + alerts + route card ---------- */
+function renderKpis() {
+  const { inWindow: wRows, latest } = binStates(readings);
+
+  /* 1 — lectures */
+  el("kpi-count").textContent = wRows.length;
+  el("kpi-count-sub").textContent = "sur la période · " + readings.length + " en base";
+  el("kpi-count-meter").style.width = Math.min(100, wRows.length) + "%";
+  el("kpi-count-tag").textContent = wRows.some(r => r.source === "serial") ? "données live" : "base locale";
+
+  /* 2 — remplissage moyen (par poubelle, dernière lecture) */
+  const fills = latest.map(r => r.FILL);
+  const avg = mean(fills);
+  el("kpi-fill").textContent = fills.length ? Math.round(avg) + " %" : "—";
+  const fm = el("kpi-fill-meter");
+  fm.style.width = Math.min(100, avg) + "%";
+  fm.style.background = avg >= 85 ? "var(--r)" : avg >= 70 ? "var(--o)" : "var(--green)";
+  const ft = el("kpi-fill-tag");
+  const maxF = fills.length ? Math.max(...fills) : 0;
+  ft.textContent = "max " + maxF + " %";
+  ft.className = "tag " + (avg >= 80 ? "bad" : avg >= 70 ? "warn" : "ok");
+
+  /* 3 — poubelles à collecter */
+  const urgent = latest.filter(r => r.FILL >= 80);
+  el("kpi-urgent").textContent = urgent.length;
+  const ut = el("kpi-urgent-tag");
+  ut.textContent = urgent.length ? "collecte requise" : "aucune";
+  ut.className = "tag " + (urgent.length ? "bad" : "ok");
+  el("kpi-urgent-meter").style.width = (urgent.length ? 100 : 0) + "%";
+
+  /* 4 — odeur */
+  const odor = latest.filter(r => r.ODOR === 1);
+  el("kpi-gas").textContent = latest.length ? odor.length + " / " + latest.length : "—";
+  const gasAvg = mean(wRows.map(r => r.GAS));
+  el("kpi-gas-sub").textContent = "moyenne capteur " + (wRows.length ? Math.round(gasAvg) : "—") + " / 1023";
+  el("kpi-gas-meter").style.width = Math.min(100, gasAvg / 10.23) + "%";
+  const gt = el("kpi-gas-tag");
+  gt.textContent = gasAvg >= 950 ? "saturé" : "capteur gaz";
+  gt.className = "tag " + (odor.length && gasAvg >= 950 ? "warn" : "ok");
+
+  /* notifications badge + target card */
+  const n = urgent.length + odor.length;
+  const badge = el("notif-badge");
+  badge.textContent = n; badge.hidden = n === 0;
+  el("target-title").textContent = n ? n + " alerte" + (n > 1 ? "s" : "") + " active" + (n > 1 ? "s" : "") + " — collecte" : "Aucune alerte — seuil 80&nbsp;%";
+
+  /* route card */
+  el("meta-period").textContent = days === 0 ? "aujourd'hui" : days + " jours";
+  el("route-tag").textContent = wRows.some(r => r.source === "serial") ? "Données live" : "Simulation";
+  const stops = [...latest].sort((a, b) => b.FILL - a.FILL).slice(0, 5);
+  el("route-title").textContent = stops.length
+    ? "Priorité " + stops.slice(0, 3).map(s => "P" + s.BIN_ID).join(" · ")
+    : "Aucune poubelle";
+  el("stops").innerHTML = stops.length
+    ? stops.map((s, i) =>
+        '<div class="stop"><span class="n">' + (i + 1) + "</span>" +
+        '<div><div class="s-name">Poubelle ' + s.BIN_ID + "</div>" +
+        '<div class="s-sub">' + s.source + " · dist. " + s.DIST + " cm</div></div>" +
+        '<span class="s-pct" style="color:' + pinColor(s.FILL) + '">' + s.FILL + " %</span></div>"
+      ).join("")
+    : '<div class="stops-empty">Aucune lecture sur la période. Clique sur « Lectures démo » pour remplir l\'itinéraire.</div>';
+}
+
+/* ---------- map ---------- */
+function ensureMap() {
+  if (map) return true;
+  if (typeof L === "undefined") return false;
+  map = L.map("map", { zoomControl: true }).setView([33.2316, -8.5007], 13);
+  L.control.zoom().setPosition("bottomright");
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+    maxZoom: 19,
+    subdomains: "abcd",
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>'
+  }).addTo(map);
+  setTimeout(() => map.invalidateSize(), 60);
+  return true;
+}
+
+function pinIcon(pct) {
+  const c = pct >= 85 ? "var(--r)" : pct >= 70 ? "var(--o)" : "var(--g)";
+  return L.divIcon({
+    className: "bin-pin",
+    html: '<div class="pin" style="background:' + c + '"><span>' + pct + "</span></div>",
+    iconSize: [40, 40], iconAnchor: [20, 36]
+  });
+}
+
+function renderMap() {
+  const { latest } = binStates(readings);
+  const withGps = latest.filter(r => r.LAT !== undefined);
+  const shown = urgentOnly ? withGps.filter(r => r.FILL >= 80) : withGps;
+
+  el("filter-urgent").style.display = withGps.some(r => r.FILL >= 80) ? "" : "none";
+
+  const fb = el("map-fallback");
+  if (!withGps.length) {
+    el("map").style.display = "none";
+    fb.style.display = "block";
+    fb.innerHTML = "<strong>Aucune lecture avec coordonnées GPS.</strong><br>" +
+      "Active le GPS dans le firmware ou clique sur « Lectures démo » pour positionner les poubelles 2–5 autour de Rabat." +
+      '<br><br><em>Les KPIs, l\'itinéraire et le tableau ci-dessous restent calculés sur les lectures sans GPS.</em>';
+    return;
+  }
+  el("map").style.display = "";
+  fb.style.display = "none";
+  if (!ensureMap()) return;
+
+  markers.forEach(m => map.removeLayer(m)); markers = [];
+  if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
+  for (const p of shown) {
+    const m = L.marker([p.LAT, p.LON], { icon: pinIcon(p.FILL) });
+    m.bindTooltip("Poubelle " + p.BIN_ID + " · " + p.FILL + " %", { direction: "top", offset: [0, -26], className: "bin-tip" });
+    m.bindPopup(
+      "<b>Poubelle " + p.BIN_ID + "</b> (" + p.source + ")" +
+      '<div class="pop-grid">' +
+      "<span>Remplissage</span><span>" + p.FILL + " %</span>" +
+      "<span>Distance</span><span>" + p.DIST + " cm</span>" +
+      "<span>Gaz (ADC)</span><span>" + p.GAS + "</span>" +
+      "<span>Odeur</span><span>" + (p.ODOR ? "alerte active" : "détectée") + "</span>" +
+      "</div>"
+    );
+    m.addTo(map);
+    markers.push(m);
+  }
+  const stops = [...withGps].sort((a, b) => b.FILL - a.FILL).slice(0, 5);
+  if (stops.length > 1) {
+    routeLine = L.polyline(stops.map(s => [s.LAT, s.LON]), {
+      color: "var(--green)", weight: 2.5, opacity: .8, dashArray: "6 10"
+    }).addTo(map);
+  }
+  if (shown.length) map.fitBounds(shown.map(p => [p.LAT, p.LON]), { padding: [30, 30], maxZoom: 14 });
+}
+
+/* ---------- bins table ---------- */
+function renderPanel() {
+  const keys = [...new Set(readings.map(keyOf))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const prev = $bins.value;
+  $bins.replaceChildren(...keys.map(k => new Option("Poubelle " + k.split(":")[0] + " · " + k.split(":")[1], k)));
+  if (keys.includes(prev)) $bins.value = prev;
+  const selected = readings.filter(r => keyOf(r) === $bins.value);
+  const latest = selected[0];
+  if (!latest) {
+    el("rows").replaceChildren();
+    el("panel-status").textContent = readings.length ? "Aucune lecture pour cette poubelle." : "En attente de la première lecture.";
+    return;
+  }
+  el("rows").replaceChildren(...selected.slice(0, 20).map(row => {
+    const tr = document.createElement("tr");
+    for (const [v, cls] of [
+      [timeOf(row), null], [row.FILL + " %", null], [row.DIST + " cm", null], [row.GAS, null],
+      [row.ODOR ? "Active" : "OK", row.ODOR ? "hot" : "good"]
+    ]) {
+      const td = tr.insertCell();
+      if (cls) td.innerHTML = '<span class="st ' + cls + '">' + v + "</span>";
+      else td.textContent = v;
+    }
+    return tr;
+  }));
+  el("panel-status").textContent = "Dernière lecture reçue : " + timeOf(latest) + " · " + selected.length + " lecture(s) affichée(s).";
+}
+
+/* ---------- demo frames (bins 2–5, GPS Rabat) ---------- */
+const DEMO_FRAMES = [
+  "BIN_ID=2;DIST=96;FILL=54;GAS=512;ODOR=0;GPS=1;LAT=33.2355;LON=-8.5060;",
+  "BIN_ID=3;DIST=62;FILL=71;GAS=640;ODOR=0;GPS=1;LAT=33.2280;LON=-8.4950;",
+  "BIN_ID=4;DIST=41;FILL=83;GAS=760;ODOR=1;GPS=1;LAT=33.2365;LON=-8.4975;",
+  "BIN_ID=5;DIST=27;FILL=91;GAS=930;ODOR=1;GPS=1;LAT=33.2260;LON=-8.5090;"
+];
+async function sendDemo() {
+  el("demo").disabled = true;
+  try {
+    const results = await Promise.all(DEMO_FRAMES.map(frame =>
+      fetch("/api/telemetry", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source: "demo", frame })
+      })
+    ));
+    const bad = results.filter(r => !r.ok);
+    if (bad.length) {
+      const msg = await bad[0].json().catch(() => ({}));
+      throw new Error(bad.length + " lecture(s) refusée(s)" + (msg.error ? " : " + msg.error : ""));
+    }
+    toast("4 lectures démo envoyées (poubelles 2–5, GPS Rabat)");
+    await refresh();
+  } catch (err) {
+    toast("Échec démo : " + err.message);
+  } finally {
+    el("demo").disabled = false;
+  }
+}
+
+/* ---------- data loop ---------- */
+async function refresh() {
+  const response = await fetch("/api/readings");
+  if (!response.ok) throw new Error("Impossible de charger les lectures");
+  readings = await response.json();
+  renderKpis();
+  renderMap();
+  renderPanel();
+}
+
+/* ---------- events ---------- */
+el("range-toggle").addEventListener("click", e => {
+  const b = e.target.closest("button[data-days]");
+  if (!b) return;
+  days = +b.dataset.days;
+  [...el("range-toggle").children].forEach(x => x.classList.toggle("on", x === b));
+  renderKpis(); renderMap();
+});
+el("filter-all").addEventListener("click", () => {
+  urgentOnly = false;
+  el("filter-all").classList.add("on"); el("filter-urgent").classList.remove("on");
+  renderMap();
+});
+el("filter-urgent").addEventListener("click", () => {
+  urgentOnly = true;
+  el("filter-urgent").classList.add("on"); el("filter-all").classList.remove("on");
+  renderMap();
+});
+el("open-map").addEventListener("click", () => {
+  const p = readings.find(r => r.LAT !== undefined);
+  const c = p ? [p.LAT, p.LON] : [33.2316, -8.5007];
+  window.open("https://www.openstreetmap.org/?mlat=" + c[0] + "&mlon=" + c[1] + "#map=13/" + c[0] + "/" + c[1], "_blank");
+});
+el("view-route").addEventListener("click", () => {
+  const { latest } = binStates(readings);
+  const stops = [...latest].filter(r => r.LAT !== undefined).sort((a, b) => b.FILL - a.FILL).slice(0, 5);
+  if (!ensureMap() || stops.length < 2) { toast("Il faut au moins 2 poubelles GPS pour tracer l'itinéraire"); return; }
+  map.fitBounds(stops.map(s => [s.LAT, s.LON]), { padding: [40, 40] });
+  el("map-card").scrollIntoView({ behavior: "smooth", block: "center" });
+  toast("Itinéraire affiché sur la carte");
+});
+$bins.addEventListener("change", renderPanel);
+el("demo").addEventListener("click", sendDemo);
+
+el("nav").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.soon) { toast("Section « Rapports » : disponible prochainement"); return; }
+  const target = b.dataset.go === "top" ? document.querySelector("main") : el(b.dataset.go);
+  if (!target) return;
+  target.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (b.dataset.go !== "top") [...el("nav").children].forEach(x => x.classList.toggle("active", x === b));
+});
+
+refresh().catch(err => { el("panel-status").textContent = err.message; });
+setInterval(() => refresh().catch(() => {}), 3000);
+</script>
+</body>
+</html>

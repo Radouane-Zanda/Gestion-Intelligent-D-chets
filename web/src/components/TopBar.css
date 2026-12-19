@@ -1,0 +1,77 @@
+.topbar {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  padding: 0 clamp(20px, 4vw, 52px);
+  margin-top: 30px;
+}
+.topbar-left {
+  flex: 1;
+  min-width: 0;
+}
+.topbar-title {
+  font-size: 28px;
+  letter-spacing: -.5px;
+  margin: 0 0 6px;
+  font-weight: 650;
+}
+.topbar-subtitle {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+}
+.topbar-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.search-input {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 9px 13px;
+  background: #fff;
+  font: inherit;
+  color: inherit;
+  width: 240px;
+}
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--ink);
+}
+.primary-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--green);
+  color: #fff;
+  border: 0;
+  border-radius: 11px;
+  padding: 10px 14px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--green-deep);
+  color: var(--mint);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 14px;
+  border: 1px solid var(--line);
+}

@@ -1,0 +1,23 @@
+@import url('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css');
+:root {
+  --bg: #f4f7f4;
+  --ink: #152a22;
+  --ink-soft: #5d6f66;
+  --line: #e3e9e2;
+  --card: #ffffff;
+  --green: #1e5c46;
+  --green-deep: #0d241c;
+  --mint: #d9f2b0;
+  --g: #3aa655;
+  --o: #ef8f3c;
+  --r: #e04b4b;
+  --radius: 18px;
+}
+
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.5 system-ui, "Segoe UI", sans-serif;
+}
